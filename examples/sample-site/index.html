@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ant-browser sample site</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>🐜 ant-browser sample</h1>
+      <p>
+        If you can read this, your <code>ant://</code> URL was resolved
+        through the protocol handler, the manifest was parsed, and the
+        linked CSS &amp; JS were fetched recursively.
+      </p>
+
+      <section class="card">
+        <h2>Recursive ant:// resolution</h2>
+        <p id="origin">Origin (as the WebView sees it): …</p>
+        <p id="when">Loaded at: …</p>
+      </section>
+
+      <section class="card">
+        <h2>State per session</h2>
+        <button id="bump">Bump counter</button>
+        <p>Clicks this session: <strong id="count">0</strong></p>
+        <p class="muted">
+          Note: <code>localStorage</code> is currently <em>shared</em> across
+          all <code>ant://</code> sites in this app. Per-XOR isolation is
+          tracked as v0.2.
+        </p>
+      </section>
+
+      <section class="card warn">
+        <h2>What this proves</h2>
+        <ul>
+          <li>HTML, CSS and JS were fetched as separate blobs and stitched together.</li>
+          <li>The protocol handler set a strict CSP — try opening DevTools and watch the headers.</li>
+          <li>Any <code>http(s):</code> request from this page is blocked unless you toggle "unsafe clearnet" in settings.</li>
+        </ul>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The end of the commercialized internet — autonomi manga</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <p class="kicker">a short comic about a different web</p>
+      <h1>The end of the commercialized internet.<br /><span>The beginning of freedom.</span></h1>
+      <p class="lede">
+        No ads. No gatekeepers. No servers. Just chunks on a peer-to-peer
+        network — paid once, perpetual, content-addressed by BLAKE3.
+      </p>
+      <p class="loc muted small">
+        You are reading this from <code id="here">…</code>
+      </p>
+    </header>
+
+    <main>
+      <figure class="comic" id="comic">
+        <img
+          id="page"
+          src="manga.png"
+          alt="A nine-panel manga: a teenager discovers Autonomi, a peer-to-peer network with no servers, no middlemen, no gatekeepers — and helps build a different internet."
+          loading="eager"
+          decoding="async"
+        />
+        <figcaption class="muted small">
+          Click the page to zoom. Press <kbd>Esc</kbd> to leave fullscreen.
+        </figcaption>
+      </figure>
+
+      <section class="ctas">
+        <article class="card">
+          <h2>What you just looked at</h2>
+          <p>
+            Autonomi is a permissionless, content-addressed P2P storage
+            network. There are no domain names — only XOR addresses. You
+            paid once to put bytes on the network, and they stay there.
+          </p>
+          <p>
+            This page itself lives there. You're reading it through
+            <strong>ant-browser</strong>, which fetched the manifest, then
+            fetched <code>manga.png</code> as a separate blob, then
+            stitched it together inside a sandboxed WebView.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2>Try the round-trip</h2>
+          <ol>
+            <li>Copy the URL from the address bar.</li>
+            <li>Open ⚙ Settings → purge the blob cache.</li>
+            <li>Paste the URL back. Watch the page reassemble from the
+              network (or the dev stub).</li>
+          </ol>
+          <p class="muted small">
+            Recursive <code>ant://</code> resolution means embedded
+            references to other XOR addresses are fetched on demand,
+            cached, and CSP-sandboxed per response.
+          </p>
+        </article>
+
+        <article class="card warn">
+          <h2>Reminder: this is research-grade</h2>
+          <p>
+            ant-browser and ant-core are unaudited prototypes. The network
+            is permissionless — anything you fetch from a stranger's
+            <code>ant://</code> URL could be hostile. Treat strange URLs
+            like opening attachments from a stranger's email: don't, until
+            you know exactly what you're doing.
+          </p>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <p class="muted small">
+        Comic art © its creator. Page chrome released under MIT/Apache-2.0.
+      </p>
+    </footer>
+
+    <!-- Lightbox -->
+    <div id="lightbox" class="lightbox" hidden>
+      <img id="lightbox-img" alt="" />
+      <button id="lightbox-close" aria-label="Close">✕</button>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+/target
+**/target
+node_modules
+dist
+.DS_Store
+
+# Tauri build artifacts
+src-tauri/gen
+
+# Local app state, never commit
+.wallet/
+*.key
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Cargo.lock IS committed (this is a binary crate; reproducible builds matter).
+# To override locally: add to your .git/info/exclude.

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ant-browser</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="frame" class="frame">
+      <header class="toolbar">
+        <button id="back"    class="icon"   title="Back"   aria-label="Back">◀</button>
+        <button id="forward" class="icon"   title="Forward" aria-label="Forward">▶</button>
+        <button id="reload"  class="icon"   title="Reload" aria-label="Reload">⟳</button>
+        <form id="addr-form" class="addr-form">
+          <input
+            id="addr"
+            class="addr"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="ant://&lt;xor-hex&gt;"
+            value="" />
+        </form>
+        <button id="upload"   class="icon" title="Upload"   aria-label="Upload">↑</button>
+        <button id="settings" class="icon" title="Settings" aria-label="Settings">⚙</button>
+      </header>
+
+      <main class="content">
+        <iframe
+          id="viewport"
+          name="viewport"
+          referrerpolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-forms"
+          src="about:blank"></iframe>
+
+        <section id="welcome" class="welcome">
+          <h1>ant-browser</h1>
+          <p>
+            Type an <code>ant://</code> URL in the address bar to fetch
+            content from the Autonomi network.
+          </p>
+          <p class="muted">
+            Backend: <span id="backend-kind">…</span>
+          </p>
+          <ul class="quick">
+            <li><button class="link" data-action="open-upload">↑ Upload a static web app</button></li>
+            <li><button class="link" data-action="open-settings">⚙ Open settings</button></li>
+          </ul>
+        </section>
+      </main>
+
+      <div id="unsafe-banner" class="banner banner-danger" hidden>
+        ⚠ <strong>Unsafe clearnet</strong> mode is on — pages may load HTTP(S) resources.
+      </div>
+    </div>
+
+    <!-- Settings modal -->
+    <div id="settings-modal" class="modal" hidden>
+      <div class="modal-card">
+        <h2>Settings</h2>
+
+        <section>
+          <h3>Wallet</h3>
+          <div class="row">
+            <span>Status:</span>
+            <span id="wallet-status" class="muted">unknown</span>
+          </div>
+          <button id="wallet-import" class="btn">Import private key…</button>
+          <button id="wallet-forget" class="btn btn-danger">Forget wallet</button>
+        </section>
+
+        <section>
+          <h3>Cache</h3>
+          <label>Max size (MB)
+            <input id="cfg-cache-max" type="number" min="0" step="50" />
+          </label>
+          <label>TTL (days, 0 = never expire)
+            <input id="cfg-cache-ttl" type="number" min="0" step="1" />
+          </label>
+          <p class="muted">Used: <span id="cache-used">…</span> in <span id="cache-entries">…</span> entries</p>
+          <button id="cache-purge" class="btn btn-danger">Purge cache now</button>
+        </section>
+
+        <section>
+          <h3>Network</h3>
+          <label>Backend
+            <select id="cfg-network">
+              <option value="mainnet">Autonomi mainnet · Arbitrum One (default)</option>
+              <option value="devnet">Autonomi devnet · loopback</option>
+              <option value="custom">Custom peers</option>
+              <option value="stub">Dev stub · no network</option>
+            </select>
+          </label>
+          <label>Bootstrap peers (host:port per line; required for Devnet/Custom)
+            <textarea id="cfg-bootstrap" rows="3" spellcheck="false"
+                      placeholder="207.148.94.42:10000&#10;45.77.50.10:10000"></textarea>
+          </label>
+          <label class="checkbox">
+            <input id="cfg-loopback" type="checkbox" />
+            Allow loopback peers (set automatically for Devnet)
+          </label>
+          <p class="muted small">
+            Network changes take effect after the next app restart.
+          </p>
+        </section>
+
+        <section>
+          <h3>Sandbox</h3>
+          <label class="checkbox danger-toggle">
+            <input id="cfg-unsafe" type="checkbox" />
+            <span>Enable unsafe clearnet content
+              <span class="warn-icon" title="Dangerous">⚠</span>
+            </span>
+          </label>
+          <p class="muted small">
+            Allows <code>http(s):</code> resource loads inside <code>ant://</code>
+            documents. Disable unless you really know what you're doing — this
+            removes the strong network sandbox.
+          </p>
+        </section>
+
+        <div class="modal-actions">
+          <button id="settings-cancel" class="btn">Cancel</button>
+          <button id="settings-save"   class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload modal -->
+    <div id="upload-modal" class="modal" hidden>
+      <div class="modal-card upload-card">
+        <h2>Upload</h2>
+        <p>Publish a single HTML file or a static web-app folder to Autonomi.</p>
+
+        <div class="row">
+          <button id="pick-file" class="btn">Pick file…</button>
+          <button id="pick-dir"  class="btn">Pick folder…</button>
+        </div>
+        <p id="upload-pick-info" class="muted">Nothing selected.</p>
+
+        <!-- Pre-upload preview -->
+        <section id="preview-panel" class="preview" hidden>
+          <h3>Preview</h3>
+
+          <div id="preview-warnings" class="warn-block" hidden>
+            <p class="warn-headline">
+              ⚠ <strong>Clearnet references detected.</strong> These resources
+              will be <em>blocked at view time</em> by ant-browser's sandbox.
+              Fix them locally before uploading — uploads are paid-once and
+              immutable, so a missing font means a new XOR.
+            </p>
+            <ul id="preview-warnings-list"></ul>
+          </div>
+
+          <p class="muted small" id="preview-summary"></p>
+          <details>
+            <summary>File list</summary>
+            <ul id="preview-files" class="file-list"></ul>
+          </details>
+
+          <div id="preview-render-wrap" hidden>
+            <h4>Render preview <span class="muted small">(strict CSP, single HTML only)</span></h4>
+            <iframe
+              id="preview-render"
+              sandbox="allow-scripts"
+              referrerpolicy="no-referrer"></iframe>
+          </div>
+        </section>
+
+        <label>Wallet password
+          <input id="upload-password" type="password" autocomplete="current-password" />
+        </label>
+
+        <p id="upload-status" class="muted small"></p>
+
+        <div class="modal-actions">
+          <button id="upload-cancel" class="btn">Cancel</button>
+          <button id="upload-go"     class="btn btn-primary" disabled>Upload</button>
+        </div>
+
+        <div id="upload-result" class="result" hidden>
+          <h3>Done</h3>
+          <p>Your content lives at:</p>
+          <pre id="upload-url-out"></pre>
+          <button id="upload-copy" class="btn">Copy URL</button>
+          <button id="upload-go-there" class="btn btn-primary">Open it now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wallet import modal -->
+    <div id="wallet-modal" class="modal" hidden>
+      <div class="modal-card">
+        <h2>Import wallet</h2>
+        <p class="muted small">
+          The private key is encrypted at rest with Argon2id +
+          ChaCha20-Poly1305 using your password. Loss of the password
+          means loss of the key — there is no recovery.
+        </p>
+
+        <label>Private key (64 hex chars, with or without <code>0x</code>)
+          <input id="wallet-pk" type="password" spellcheck="false" />
+        </label>
+        <label>Password (≥ 12 chars, mix of classes)
+          <input id="wallet-pw1" type="password" />
+        </label>
+        <label>Confirm password
+          <input id="wallet-pw2" type="password" />
+        </label>
+        <p id="wallet-error" class="error small" hidden></p>
+
+        <div class="modal-actions">
+          <button id="wallet-cancel" class="btn">Cancel</button>
+          <button id="wallet-save"   class="btn btn-primary">Import</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
